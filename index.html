@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Weekly Availability Slots</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            'navy': {
+              50: '#f0f4f8',
+              100: '#d9e2ec',
+              200: '#bcccdc',
+              300: '#9fb3c8',
+              400: '#829ab1',
+              500: '#627d98',
+              600: '#486581',
+              700: '#334e68',
+              800: '#243b53',
+              900: '#102a43',
+            },
+            'teal': {
+              50: '#f0fdfa',
+              100: '#ccfbf1',
+              200: '#99f6e4',
+              300: '#5eead4',
+              400: '#2dd4bf',
+              500: '#14b8a6',
+              600: '#0d9488',
+              700: '#0f766e',
+              800: '#115e59',
+              900: '#134e4a',
+            },
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    .file-input-wrapper input[type=file] {
+      position: absolute;
+      left: -9999px;
+    }
+  </style>
+</head>
+<body class="min-h-screen bg-slate-50 flex items-center justify-center p-8">
+  <div class="w-full">
+    <h1 class="text-4xl font-semibold text-slate-900 text-center mb-2 tracking-tight">Weekly Availability</h1>
+    <div class="text-center text-slate-600 mb-6 text-base" id="weekInfo">Loading...</div>
+
+    <div class="text-center mb-8 space-x-3">
+      <div class="inline-block relative overflow-hidden file-input-wrapper">
+        <label for="fileInput" class="inline-block bg-navy-800 hover:bg-navy-900 text-white font-medium py-2.5 px-5 rounded-md cursor-pointer transition-colors duration-150 border border-navy-900">
+          Load Schedule
+        </label>
+        <input type="file" id="fileInput" accept=".md">
+      </div>
+      <button class="bg-teal-600 hover:bg-teal-700 text-white font-medium py-2.5 px-5 rounded-md transition-colors duration-150" id="loadDefault">
+        Load Example
+      </button>
+    </div>
+
+    <div id="calendar">
+      <p class="bg-white p-8 rounded-lg text-center text-slate-600 text-base shadow-sm border border-slate-200 max-w-2xl mx-auto">
+        Please load a schedule file or click "Load Example"
+      </p>
+    </div>
+  </div>
+
+  <script src="transformer.js"></script>
+  <script>
+    // Display current week info
+    function displayWeekInfo() {
+      const { start, end } = getCurrentWeekDates();
+      const options = { month: 'long', day: 'numeric', year: 'numeric' };
+      const startStr = start.toLocaleDateString('en-US', options);
+      const endStr = end.toLocaleDateString('en-US', options);
+      document.getElementById('weekInfo').textContent = `Week of ${startStr} - ${endStr}`;
+    }
+
+    // Load and display schedule
+    function loadSchedule(markdownText) {
+      const html = transformMarkdownToHTML(markdownText);
+      document.getElementById('calendar').innerHTML = html;
+    }
+
+    // File input handler
+    document.getElementById('fileInput').addEventListener('change', function(e) {
+      const file = e.target.files[0];
+      if (file) {
+        const reader = new FileReader();
+        reader.onload = function(e) {
+          loadSchedule(e.target.result);
+        };
+        reader.readAsText(file);
+      }
+    });
+
+    // Load default example
+    document.getElementById('loadDefault').addEventListener('click', async function() {
+      try {
+        const response = await fetch('schedule.md');
+        const text = await response.text();
+        loadSchedule(text);
+      } catch (error) {
+        console.error('Error loading schedule.md:', error);
+        alert('Could not load schedule.md. Please make sure the file exists.');
+      }
+    });
+
+    // Initialize
+    displayWeekInfo();
+
+    // Auto-load default schedule on page load
+    window.addEventListener('load', function() {
+      fetch('schedule.md')
+        .then(response => response.text())
+        .then(text => loadSchedule(text))
+        .catch(error => console.log('Default schedule not loaded:', error));
+    });
+  </script>
+</body>
+</html>
