@@ -39,125 +39,121 @@
       }
     }
   </script>
-  <style>
-    .file-input-wrapper input[type=file] {
-      position: absolute;
-      left: -9999px;
-    }
-  </style>
 </head>
 <body class="min-h-screen bg-slate-50 flex items-center justify-center p-8">
   <div class="w-full">
     <h1 class="text-4xl font-semibold text-slate-900 text-center mb-2 tracking-tight">Weekly Availability</h1>
-    <div class="text-center text-slate-600 mb-6 text-base" id="weekInfo">Loading...</div>
-
-    <div class="text-center mb-8">
-      <div id="loadButtons" class="inline-flex gap-3">
-        <div class="file-input-wrapper">
-          <label for="fileInput" class="inline-block bg-navy-800 hover:bg-navy-900 text-white font-medium py-2.5 px-5 rounded-md cursor-pointer transition-colors duration-150 border border-navy-900">
-            Load Schedule
-          </label>
-          <input type="file" id="fileInput" accept=".md">
-        </div>
-        <button class="bg-teal-600 hover:bg-teal-700 text-white font-medium py-2.5 px-5 rounded-md transition-colors duration-150" id="loadDefault">
-          Load Example
-        </button>
-      </div>
-      <button id="resetButton" class="hidden text-slate-500 hover:text-slate-700 font-medium py-2.5 px-4 transition-colors duration-150 inline-flex items-center gap-2">
-        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
-        </svg>
-        Reset
-      </button>
-    </div>
+    <div class="text-center text-slate-600 mb-8 text-base" id="weekInfo">Loading...</div>
 
     <div id="calendar">
       <p class="bg-white p-8 rounded-lg text-center text-slate-600 text-base shadow-sm border border-slate-200 max-w-2xl mx-auto">
-        Please load a schedule file or click "Load Example"
+        Loading schedule...
       </p>
     </div>
   </div>
 
-  <script src="transformer.js"></script>
   <script>
+    // ============ SCHEDULE DATA - EDIT THIS ============
+    const scheduleData = `
+2026-02-11: 12:00 - 15:00
+2026-02-12: 12:00 - 18:00
+2026-02-13: 12:00 - 14:00
+2026-02-13: 16:00 - 19:00
+`;
+    // ===================================================
+
+    // Transformer functions
+    function getCurrentWeekDates() {
+      const now = new Date();
+      const dayOfWeek = now.getDay();
+      const diff = dayOfWeek === 0 ? -6 : 1 - dayOfWeek;
+      const monday = new Date(now);
+      monday.setDate(now.getDate() + diff);
+      monday.setHours(0, 0, 0, 0);
+      const sunday = new Date(monday);
+      sunday.setDate(monday.getDate() + 6);
+      sunday.setHours(23, 59, 59, 999);
+      return { start: monday, end: sunday };
+    }
+
+    function parseMarkdownSchedule(markdownText) {
+      const lines = markdownText.split('\n');
+      const slots = [];
+      const slotRegex = /^(\d{4}-\d{2}-\d{2}):\s*(\d{2}:\d{2})\s*-\s*(\d{2}:\d{2})$/;
+      for (const line of lines) {
+        const trimmed = line.trim();
+        if (!trimmed || trimmed.startsWith('#')) continue;
+        const match = trimmed.match(slotRegex);
+        if (match) {
+          const [, date, timeFrom, timeTo] = match;
+          const slotDate = new Date(date);
+          slots.push({ date, dateObj: slotDate, timeFrom, timeTo, dayName: slotDate.toLocaleDateString('en-US', { weekday: 'long' }) });
+        }
+      }
+      return slots;
+    }
+
+    function filterCurrentWeekSlots(slots) {
+      const { start, end } = getCurrentWeekDates();
+      return slots.filter(slot => slot.dateObj >= start && slot.dateObj <= end);
+    }
+
+    function groupSlotsByDate(slots) {
+      const grouped = {};
+      for (const slot of slots) {
+        if (!grouped[slot.date]) {
+          grouped[slot.date] = { date: slot.date, dateObj: slot.dateObj, dayName: slot.dayName, slots: [] };
+        }
+        grouped[slot.date].slots.push({ timeFrom: slot.timeFrom, timeTo: slot.timeTo });
+      }
+      return Object.values(grouped).sort((a, b) => a.dateObj - b.dateObj);
+    }
+
+    function generateHTML(groupedSlots) {
+      const workWeekSlots = groupedSlots.filter(day => {
+        const dayOfWeek = day.dateObj.getDay();
+        return dayOfWeek >= 1 && dayOfWeek <= 5;
+      });
+      if (workWeekSlots.length === 0) {
+        return '<p class="bg-white p-8 rounded-lg text-center text-slate-600 text-base shadow-sm border border-slate-200">No available slots this week</p>';
+      }
+      let html = '<div class="flex justify-center gap-4 max-w-7xl mx-auto">';
+      for (const day of workWeekSlots) {
+        const formattedDate = day.dateObj.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+        html += `<div class="bg-white rounded-lg p-4 shadow-sm border border-slate-200 hover:border-teal-500 hover:shadow-md transition-all duration-200 flex flex-col w-64" style="min-height: 250px;">
+          <div class="border-b border-slate-200 pb-2 mb-3 text-center flex-shrink-0">
+            <h3 class="text-base font-semibold text-slate-900">${day.dayName}</h3>
+            <p class="text-slate-500 text-xs mt-0.5">${formattedDate}</p>
+          </div>
+          <div class="flex flex-col gap-2 flex-1">`;
+        for (const slot of day.slots) {
+          html += `<div class="bg-teal-600 hover:bg-teal-700 text-white px-2 py-2 rounded-md text-center font-medium transition-colors duration-150 cursor-pointer">
+            <span class="text-xs">${slot.timeFrom} - ${slot.timeTo}</span>
+          </div>`;
+        }
+        html += '</div></div>';
+      }
+      html += '</div>';
+      return html;
+    }
+
+    function transformMarkdownToHTML(markdownText) {
+      const allSlots = parseMarkdownSchedule(markdownText);
+      const currentWeekSlots = filterCurrentWeekSlots(allSlots);
+      const groupedSlots = groupSlotsByDate(currentWeekSlots);
+      return generateHTML(groupedSlots);
+    }
+
     // Display current week info
     function displayWeekInfo() {
       const { start, end } = getCurrentWeekDates();
       const options = { month: 'long', day: 'numeric', year: 'numeric' };
-      const startStr = start.toLocaleDateString('en-US', options);
-      const endStr = end.toLocaleDateString('en-US', options);
-      document.getElementById('weekInfo').textContent = `Week of ${startStr} - ${endStr}`;
+      document.getElementById('weekInfo').textContent = `Week of ${start.toLocaleDateString('en-US', options)} - ${end.toLocaleDateString('en-US', options)}`;
     }
-
-    // Toggle button visibility
-    function showResetButton() {
-      document.getElementById('loadButtons').classList.add('hidden');
-      document.getElementById('resetButton').classList.remove('hidden');
-    }
-
-    function showLoadButtons() {
-      document.getElementById('loadButtons').classList.remove('hidden');
-      document.getElementById('resetButton').classList.add('hidden');
-    }
-
-    // Load and display schedule
-    function loadSchedule(markdownText) {
-      const html = transformMarkdownToHTML(markdownText);
-      document.getElementById('calendar').innerHTML = html;
-      showResetButton();
-    }
-
-    // Reset to initial state
-    function resetView() {
-      document.getElementById('calendar').innerHTML = `
-        <p class="bg-white p-8 rounded-lg text-center text-slate-600 text-base shadow-sm border border-slate-200 max-w-2xl mx-auto">
-          Please load a schedule file or click "Load Example"
-        </p>
-      `;
-      showLoadButtons();
-      // Reset file input
-      document.getElementById('fileInput').value = '';
-    }
-
-    // File input handler
-    document.getElementById('fileInput').addEventListener('change', function(e) {
-      const file = e.target.files[0];
-      if (file) {
-        const reader = new FileReader();
-        reader.onload = function(e) {
-          loadSchedule(e.target.result);
-        };
-        reader.readAsText(file);
-      }
-    });
-
-    // Load default example
-    document.getElementById('loadDefault').addEventListener('click', async function() {
-      try {
-        const response = await fetch('schedule.md');
-        const text = await response.text();
-        loadSchedule(text);
-      } catch (error) {
-        console.error('Error loading schedule.md:', error);
-        alert('Could not load schedule.md. Please make sure the file exists.');
-      }
-    });
-
-    // Reset button handler
-    document.getElementById('resetButton').addEventListener('click', function() {
-      resetView();
-    });
 
     // Initialize
     displayWeekInfo();
-
-    // Auto-load default schedule on page load
-    window.addEventListener('load', function() {
-      fetch('schedule.md')
-        .then(response => response.text())
-        .then(text => loadSchedule(text))
-        .catch(error => console.log('Default schedule not loaded:', error));
-    });
+    document.getElementById('calendar').innerHTML = transformMarkdownToHTML(scheduleData);
   </script>
 </body>
 </html>
