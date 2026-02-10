@@ -102,7 +102,7 @@ function generateHTML(groupedSlots) {
     return '<p class="bg-white p-8 rounded-lg text-center text-slate-600 text-base shadow-sm border border-slate-200">No available slots this week</p>';
   }
 
-  let html = '<div class="grid grid-cols-1 sm:grid-cols-3 lg:grid-cols-5 gap-4 max-w-6xl mx-auto">';
+  let html = '<div class="flex justify-center gap-4 max-w-7xl mx-auto">';
 
   for (const day of workWeekSlots) {
     const formattedDate = day.dateObj.toLocaleDateString('en-US', {
@@ -111,12 +111,12 @@ function generateHTML(groupedSlots) {
     });
 
     html += `
-      <div class="bg-white rounded-lg p-4 shadow-sm border border-slate-200 hover:border-teal-500 hover:shadow-md transition-all duration-200">
-        <div class="border-b border-slate-200 pb-2 mb-3 text-center">
+      <div class="bg-white rounded-lg p-4 shadow-sm border border-slate-200 hover:border-teal-500 hover:shadow-md transition-all duration-200 flex flex-col w-64" style="min-height: 250px;">
+        <div class="border-b border-slate-200 pb-2 mb-3 text-center flex-shrink-0">
           <h3 class="text-base font-semibold text-slate-900">${day.dayName}</h3>
           <p class="text-slate-500 text-xs mt-0.5">${formattedDate}</p>
         </div>
-        <div class="flex flex-col gap-2">
+        <div class="flex flex-col gap-2 flex-1">
     `;
 
     for (const slot of day.slots) {

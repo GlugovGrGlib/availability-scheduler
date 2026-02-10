@@ -51,15 +51,23 @@
     <h1 class="text-4xl font-semibold text-slate-900 text-center mb-2 tracking-tight">Weekly Availability</h1>
     <div class="text-center text-slate-600 mb-6 text-base" id="weekInfo">Loading...</div>
 
-    <div class="text-center mb-8 space-x-3">
-      <div class="inline-block relative overflow-hidden file-input-wrapper">
-        <label for="fileInput" class="inline-block bg-navy-800 hover:bg-navy-900 text-white font-medium py-2.5 px-5 rounded-md cursor-pointer transition-colors duration-150 border border-navy-900">
-          Load Schedule
-        </label>
-        <input type="file" id="fileInput" accept=".md">
+    <div class="text-center mb-8">
+      <div id="loadButtons" class="inline-flex gap-3">
+        <div class="file-input-wrapper">
+          <label for="fileInput" class="inline-block bg-navy-800 hover:bg-navy-900 text-white font-medium py-2.5 px-5 rounded-md cursor-pointer transition-colors duration-150 border border-navy-900">
+            Load Schedule
+          </label>
+          <input type="file" id="fileInput" accept=".md">
+        </div>
+        <button class="bg-teal-600 hover:bg-teal-700 text-white font-medium py-2.5 px-5 rounded-md transition-colors duration-150" id="loadDefault">
+          Load Example
+        </button>
       </div>
-      <button class="bg-teal-600 hover:bg-teal-700 text-white font-medium py-2.5 px-5 rounded-md transition-colors duration-150" id="loadDefault">
-        Load Example
+      <button id="resetButton" class="hidden text-slate-500 hover:text-slate-700 font-medium py-2.5 px-4 transition-colors duration-150 inline-flex items-center gap-2">
+        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+        </svg>
+        Reset
       </button>
     </div>
 
@@ -81,10 +89,34 @@
       document.getElementById('weekInfo').textContent = `Week of ${startStr} - ${endStr}`;
     }
 
+    // Toggle button visibility
+    function showResetButton() {
+      document.getElementById('loadButtons').classList.add('hidden');
+      document.getElementById('resetButton').classList.remove('hidden');
+    }
+
+    function showLoadButtons() {
+      document.getElementById('loadButtons').classList.remove('hidden');
+      document.getElementById('resetButton').classList.add('hidden');
+    }
+
     // Load and display schedule
     function loadSchedule(markdownText) {
       const html = transformMarkdownToHTML(markdownText);
       document.getElementById('calendar').innerHTML = html;
+      showResetButton();
+    }
+
+    // Reset to initial state
+    function resetView() {
+      document.getElementById('calendar').innerHTML = `
+        <p class="bg-white p-8 rounded-lg text-center text-slate-600 text-base shadow-sm border border-slate-200 max-w-2xl mx-auto">
+          Please load a schedule file or click "Load Example"
+        </p>
+      `;
+      showLoadButtons();
+      // Reset file input
+      document.getElementById('fileInput').value = '';
     }
 
     // File input handler
@@ -109,6 +141,11 @@
         console.error('Error loading schedule.md:', error);
         alert('Could not load schedule.md. Please make sure the file exists.');
       }
+    });
+
+    // Reset button handler
+    document.getElementById('resetButton').addEventListener('click', function() {
+      resetView();
     });
 
     // Initialize
